@@ -116,7 +116,11 @@ export async function loginUser(
     throw ApiError.forbidden('Account is deactivated');
   }
 
-  await recordSuccessfulLogin(user._id.toString());
+  const loginRecorded = await recordSuccessfulLogin(user._id.toString());
+  if (!loginRecorded) {
+    throw ApiError.forbidden('Account temporarily locked due to too many failed login attempts');
+  }
+
   logger.info({ userId: user._id.toString() }, 'User logged in');
 
   const { accessToken, refreshToken } = await issueSession(user._id, context);

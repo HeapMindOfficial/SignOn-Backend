@@ -28,22 +28,66 @@ export async function createUser(data: CreateUserDTO) {
 }
 
 export async function recordFailedLogin(userId: string): Promise<void> {
-  const user = await UserModel.findById(userId);
-  if (!user) return;
+  const nextAttempts = {
+    $add: [
+      {
+        $ifNull: ['$failedLoginAttempts', 0],
+      },
+      1,
+    ],
+  };
 
-  user.failedLoginAttempts += 1;
-  if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
-    user.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-    user.failedLoginAttempts = 0;
-  }
-  await user.save();
+  const shouldLock = {
+    $gte: [nextAttempts, MAX_FAILED_LOGIN_ATTEMPTS],
+  };
+
+  await UserModel.updateOne(
+    {
+      _id: userId,
+      lockedUntil: {
+        $not: {
+          $gt: new Date(),
+        },
+      },
+    },
+    [
+      {
+        $set: {
+          failedLoginAttempts: {
+            $cond: [shouldLock, 0, nextAttempts],
+          },
+          lockedUntil: {
+            $cond: [
+              shouldLock,
+              {
+                $add: ['$$NOW', LOCKOUT_DURATION_MS],
+              },
+              '$lockedUntil',
+            ],
+          },
+        },
+      },
+    ],
+    {
+      updatePipeline: true,
+    },
+  );
 }
 
-export async function recordSuccessfulLogin(userId: string): Promise<void> {
-  await UserModel.findByIdAndUpdate(userId, {
-    $set: { failedLoginAttempts: 0, lastLoginAt: new Date() },
-    $unset: { lockedUntil: '' },
-  });
+export async function recordSuccessfulLogin(userId: string): Promise<boolean> {
+  const now = new Date();
+  const user = await UserModel.findOneAndUpdate(
+    {
+      _id: userId,
+      lockedUntil: { $not: { $gt: now } },
+    },
+    {
+      $set: { failedLoginAttempts: 0, lastLoginAt: now },
+      $unset: { lockedUntil: '' },
+    },
+  );
+
+  return user !== null;
 }
 
 export async function updateUserById(
