@@ -18,6 +18,7 @@ import {
   userRegisterInfoSchema,
   userRegisterInitialSchema,
 } from '../../validators/auth.validator.js';
+import { notImplemented } from '../../middlewares/notImplemented.js';
 
 export const authRouter = Router();
 
@@ -30,9 +31,9 @@ authRouter.post(
 );
 authRouter.post('/login', validate({ body: userLoginSchema }), loginUser);
 authRouter.post('/logout', logout);
-authRouter.post('/refresh-token', refreshToken);
-authRouter.post('/verify-email', verifyEmail);
-authRouter.post('/resend-verification-email', resendVerificationEmail);
-authRouter.post('/forgot-password', forgotPassword);
-authRouter.post('/reset-password', resetPassword);
-authRouter.post('/change-password', changePassword);
+authRouter.post('/refresh-token', notImplemented, refreshToken);
+authRouter.post('/verify-email', notImplemented, verifyEmail);
+authRouter.post('/resend-verification-email', notImplemented, resendVerificationEmail);
+authRouter.post('/forgot-password', notImplemented, forgotPassword);
+authRouter.post('/reset-password', notImplemented, resetPassword);
+authRouter.post('/change-password', notImplemented, changePassword);
