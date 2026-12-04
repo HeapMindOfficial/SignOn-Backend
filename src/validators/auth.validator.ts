@@ -19,6 +19,7 @@ export const usernameSchema = z
     error: (issue) =>
       issue.input === undefined ? 'Username is required' : 'Username must be a string',
   })
+  .trim()
   .min(3, 'Username must be at least 3 characters long')
   .max(25, 'Username must be at most 25 characters long');
 
