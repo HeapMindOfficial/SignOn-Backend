@@ -161,8 +161,15 @@ export async function logoutUser(refreshToken: string | undefined): Promise<void
 
   const session = await findActiveSessionByRefreshTokenHash(hashRefreshToken(refreshToken));
   if (session) {
-    await revokeSession(session._id.toString());
-    logger.info({ userId: session.userId.toString() }, 'User logged out');
+    const revoked = await revokeSession(session);
+    if (revoked) {
+      logger.info({ userId: session.userId.toString() }, 'User logged out');
+    } else {
+      logger.warn(
+        { userId: session.userId.toString() },
+        'Logout attempted on already expired session',
+      );
+    }
   }
 }
 
@@ -183,11 +190,16 @@ export async function refreshSession(
 
   const user = await findUserById(session.userId.toString());
   if (!user || user.status === 'suspended' || user.status === 'deactivated') {
-    await revokeSession(session._id.toString());
+    await revokeSession(session);
     throw invalidSessionError;
   }
 
-  await revokeSession(session._id.toString());
+  const revoked = await revokeSession(session);
+  if (!revoked) {
+    logger.warn({ userId: user._id.toString() }, 'Refresh attempted on already expired session');
+    throw invalidSessionError;
+  }
+
   logger.info({ userId: user._id.toString() }, 'Session refreshed');
 
   return issueSession(user._id, context);

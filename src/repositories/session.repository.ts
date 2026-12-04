@@ -1,4 +1,6 @@
-import { SessionModel } from '../models/session.model.js';
+import type { HydratedDocument } from 'mongoose';
+
+import { SessionModel, type SessionDocument } from '../models/session.model.js';
 import type { CreateSessionDTO } from '../types/session.types.js';
 
 export async function createSession(data: CreateSessionDTO) {
@@ -13,6 +15,11 @@ export async function findActiveSessionByRefreshTokenHash(refreshTokenHash: stri
   });
 }
 
-export async function revokeSession(sessionId: string): Promise<void> {
-  await SessionModel.findByIdAndUpdate(sessionId, { revokedAt: new Date() });
+export async function revokeSession(session: HydratedDocument<SessionDocument>): Promise<boolean> {
+  const now = new Date();
+  const result = (await session.updateOne({ $set: { revokedAt: now } }).where({
+    revokedAt: { $exists: false },
+    expiresAt: { $gt: now },
+  })) as { modifiedCount: number };
+  return result.modifiedCount > 0;
 }
