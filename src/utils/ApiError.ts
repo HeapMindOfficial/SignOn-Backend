@@ -40,4 +40,8 @@ export class ApiError extends Error {
   static internal(message = 'Internal Server Error'): ApiError {
     return new ApiError(500, message, { isOperational: false });
   }
+
+  static notImplemented(message = 'Not Implemented'): ApiError {
+    return new ApiError(501, message, { isOperational: false });
+  }
 }
